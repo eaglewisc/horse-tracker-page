@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Horse Tracker</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1513);--ink:light-dark(#14201d,#e6ece9);--mute:light-dark(#5b6b66,#9fb0aa);--rule:light-dark(#dfe6e3,#26312d);--g:#0b5d3b;--lime:light-dark(#e6f5c8,#27401f);--coral:#ff6f59;--card:light-dark(#f5f8f6,#151d1a);--warn:light-dark(#fff1ec,#3a1f19)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0}
+.top{background:var(--g);color:#fff;padding:clamp(16px,2.6vw,28px) max(4vw,16px) 0}
+.nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.nav a{color:#cfe3dc;text-decoration:none;font-weight:600;font-size:14px;padding:4px 10px;border-radius:14px;cursor:pointer}.nav a.cur{background:#ffffff22;color:#fff}
+.nav .key{margin-left:auto;font-size:13px;color:#cfe3dc}
+.top h1{font-size:clamp(24px,3.4vw,36px);line-height:1.1}
+.top p{margin:4px 0 0;color:#cfe3dc}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-top:16px;border-top:1px solid #2f7b5c}
+.figs div{padding:10px 14px 14px 0}.figs b{display:block;font:700 clamp(22px,3vw,30px)/1.1 system-ui,sans-serif}.figs span{color:#cfe3dc;font-size:13px}
+.figs .x b{color:#ffd27a}
+.band{padding:20px max(4vw,16px) 60px;max-width:1100px}
+.box{border:1px solid var(--rule);border-radius:10px;padding:14px;margin-bottom:14px}
+.box h3{font-size:16px;margin-bottom:6px}
+.note{color:var(--mute);font-size:13px;margin:0 0 8px}
+.status{font-size:13px;font-weight:600;margin:6px 0}.status.err{color:#b3361f}.status.ok{color:var(--g)}
+button,input[type=text],input[type=password],select,textarea{font:inherit;font-size:15px;border-radius:6px;border:1px solid var(--rule);background:var(--card);color:var(--ink);min-height:40px;padding:6px 10px}
+button{cursor:pointer;font-weight:600}button:hover{border-color:var(--g)}button.p{background:var(--g);color:#fff;border-color:var(--g)}button:disabled{opacity:.5;cursor:default}
+button.s{min-height:30px;padding:0 9px;font-size:13px}button.d{color:#b3361f}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--coral);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+#q{flex:1;min-width:180px}
+.fr{border:1px solid var(--rule);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.fr h2{font-size:18px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.fr h2 small{font-weight:400;color:var(--mute);font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:2px solid var(--ink);padding:5px 8px 5px 0;white-space:nowrap}
+td{border-bottom:1px solid var(--rule);padding:6px 8px 6px 0;vertical-align:top}
+td a{color:inherit;text-decoration-color:var(--mute)}td a:hover{color:var(--g)}
+tr.ret td{opacity:.55}
+.tag{display:inline-block;background:var(--lime);border-radius:4px;padding:0 6px;font-size:12px;white-space:nowrap;margin:0 4px 4px 0}
+.tag.f{background:#e4e9ff;color:#25307a}.tag.w{background:#ffe1db;color:#7a2416}
+.ents{font-size:13px;color:var(--mute);margin-top:6px}
+.form{background:var(--card);border-radius:10px;padding:12px 14px;margin:8px 0}
+.form label{display:block;font-weight:600;font-size:13px;margin:8px 0 2px}.form input[type=text],.form textarea,.form select{width:100%}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:8px}
+.queue{background:var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.queue li{margin:2px 0}
+.msg{font-size:14px;border-bottom:1px solid var(--rule);padding:6px 0}.msg em{font-style:normal;color:var(--mute);font-size:12px;margin-right:8px}.msg.bad{color:#b3361f}
+.hide{display:none!important}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0}}
+</style></head><body>
+<header class="top">
+<div class="nav"><a data-v="friends" class="cur">Friends</a><a data-v="review">To review</a><a data-v="run">Run &amp; messages</a><span class="key" id="keyst"></span></div>
+<h1>Horse Tracker</h1><p id="sub">Loading…</p>
+<div class="figs" id="figs"></div></header>
+
+<section id="vkey" class="band hide"><div class="box" style="max-width:640px">
+<h3>Connect to your Horse Tracker repository</h3>
+<p class="note">Paste your GitHub access key (it starts with github_pat_). It needs Contents and Actions set to Read and write for eaglewisc/horse-tracker. It is kept only in this browser.</p>
+<div class="row"><input type="password" id="tok" placeholder="github_pat_…" aria-label="GitHub access key" style="flex:1" autocomplete="off"><button class="p" id="toksave">Connect</button></div>
+<p class="status" id="tokmsg"></p></div></section>
+
+<div id="queue" class="band hide" style="padding-bottom:0"></div>
+
+<section id="vfriends" class="band hide">
+<div class="row"><input type="text" id="q" placeholder="Search friends, horses, syndicates…" aria-label="Search"><button class="p" id="addfriend">+ Friend</button><button id="xlsx">Download Excel</button></div>
+<div id="newfriend"></div>
+<div id="flist"></div>
+</section>
+
+<section id="vreview" class="band hide"><div id="rlist"></div></section>
+
+<section id="vrun" class="band hide">
+<div class="box"><h3>Run now</h3>
+<p class="note">Checks run automatically at about 09:45 and 23:45 Hong Kong time. GitHub usually starts a run within a minute; HKJC pages are read slowly, so a run takes a few minutes.</p>
+<div class="row">
+<button data-task="racecheck">Check race card and email</button>
+<button data-task="preview">Preview race email (no email)</button>
+<button data-task="results">Check latest results and email</button>
+<button data-task="ownerscan">Search owners now</button>
+<button data-task="syndicates">Check syndicate list</button>
+<button data-task="testemail">Send test email</button>
+</div>
+<div class="row"><button id="pv1">Open last race preview</button><button id="pv2">Open last results preview</button></div>
+<p class="status" id="runmsg"></p></div>
+<div class="box"><h3>Recent runs on GitHub</h3><div id="runs" class="note">…</div></div>
+<div class="box"><h3>Messages</h3><div id="msgs"></div></div>
+<div class="box"><h3>Access key</h3><p class="note">Remove the key from this browser, for example on a shared computer.</p><button class="d" id="forget">Forget access key</button></div>
+</section>
+
+<script>
+const REPO='eaglewisc/horse-tracker',API=`https://api.github.com/repos/${REPO}`,WF='horse-tracker.yml';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const TK='horse-gh-token',tok=()=>ls.get(TK)||ls.get('hkex-gh-token')||'';
+const H=x=>({Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json',...(x||{})});
+async function gh(path,opt={}){const r=await fetch(API+path,{...opt,cache:'no-store',headers:H(opt.headers)});
+if(r.status===401)throw new Error('GitHub did not accept the access key');if(r.status===403)throw new Error('the access key lacks a permission (Contents and Actions need Read and write for horse-tracker)');
+if(r.status===404)throw new Error('not found on GitHub ('+path.split('?')[0]+')');if(!r.ok)throw new Error('GitHub error '+r.status);
+return r.status===204?null:opt.as==='blob'?r.blob():opt.as==='text'?r.text():r.json()}
+const raw=(p,as='text')=>gh(`/contents/${p}?ref=main&t=${Date.now()}`,{as,headers:{Accept:'application/vnd.github.raw+json'}});
+const b64e=t=>btoa(unescape(encodeURIComponent(t)));
+const fmt=s=>{if(!s)return'never';const [d,t]=s.split(' ');const [y,m,dd]=d.split('-');return `${+dd} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]} ${y}${t?' '+t.slice(0,5):''}`};
+
+let V=null,Q=JSON.parse(ls.get('horse-queue')||'[]'),open={},view='friends',poll=null;
+const saveQ=()=>ls.set('horse-queue',JSON.stringify(Q));
+
+/* ---------- views ---------- */
+function show(v){view=v;document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('cur',a.dataset.v===v));
+['friends','review','run'].forEach(x=>$('v'+x).classList.toggle('hide',x!==v||!tok()));if(v==='run'&&tok())loadRuns()}
+document.querySelectorAll('.nav a').forEach(a=>a.onclick=()=>show(a.dataset.v));
+
+function header(){if(!V)return;const act=new Set(V.friends.flatMap(f=>f.horses.filter(h=>h.status==='現役').map(h=>h.horse_id))).size;
+$('sub').textContent=`Friends' horses at the HKJC. Data updated ${fmt(V.updated)}.`;
+$('figs').innerHTML=`<div><b>${V.friends.length}</b><span>friends</span></div><div><b>${act}</b><span>active horses</span></div>
+<div class="${V.pending.length?'x':''}"><b>${V.pending.length}</b><span>to review</span></div><div><b style="font-size:18px">${esc(fmt(V.last_check))}</b><span>last race-card check</span></div>`;
+document.querySelector('[data-v=review]').textContent=`To review${V.pending.length?' ('+V.pending.length+')':''}`}
+
+function horseRows(f){if(!f.horses.length)return '<p class="note">No horse linked yet.</p>';
+return `<table class="stack"><thead><tr><th>Horse</th><th>Owned via</th><th>Trainer</th><th>Rating</th><th>Status</th><th></th></tr></thead><tbody>${f.horses.map(h=>`<tr class="${h.status==='現役'?'':'ret'}">
+<td><a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.name)}</a> <small class="note">${esc(h.brand)}</small></td><td>${esc(h.via)}</td><td>${esc(h.trainer)}</td><td>${esc(h.rating)}</td><td>${esc(h.status)}</td>
+<td><button class="s d" data-op="unlink" data-fid="${f.id}" data-hid="${esc(h.horse_id)}" data-name="${esc(h.name)}">Remove</button></td></tr>`).join('')}</tbody></table>`}
+
+function entLine(f){const es=f.entities.filter(e=>e.kind!=='personal');if(!es.length)return '';
+return `<div class="ents">Watching: ${es.map(e=>e.kind==='family'?`<span class="tag f">${esc(e.relation||'family')} ${esc(e.name)}${e.name_en?' · '+esc(e.name_en):''}</span>`:`<span class="tag">${esc(e.name)}${e.via?' – via '+esc(e.via):''}</span>`).join('')}</div>`}
+
+function friendCard(f){return `<div class="fr" data-fid="${f.id}"><h2>${esc(f.name_en)} <small>${esc(f.name_zh)}${f.hkjc_en?' · '+esc(f.hkjc_en):''}</small></h2>
+${f.notes?`<p class="note">${esc(f.notes)}</p>`:''}${horseRows(f)}${entLine(f)}
+<div class="acts"><button class="s" data-form="horse">+ Horse</button><button class="s" data-form="syndicate">+ Syndicate</button><button class="s" data-form="family">+ Family member</button><button class="s" data-form="edit">Edit</button></div>
+<div class="fslot">${open[f.id]?form(open[f.id],f):''}</div></div>`}
+
+function form(kind,f){const fam=f.entities.filter(e=>e.kind==='family');
+if(kind==='horse')return `<div class="form"><label>Horse name (Chinese or English), brand number, or HKJC link</label><input type="text" name="q">
+<div class="row" style="margin-top:10px"><button class="p" data-go="add_horse">Add</button><button data-close>Cancel</button></div></div>`;
+if(kind==='syndicate')return `<div class="form"><label>Syndicate name, as on HKJC (e.g. 運財團體)</label><input type="text" name="name">
+<label>Held by</label><select name="via"><option value="">${esc(f.name_en)} himself / herself</option>${fam.map(e=>`<option value="${esc(e.name)}">${esc((e.relation?e.relation+' ':'')+e.name)}</option>`).join('')}</select>
+<label class="chk"><input type="checkbox" name="scan" checked> Also add the syndicate's current horses</label>
+<div class="row" style="margin-top:10px"><button class="p" data-go="add_syndicate">Add</button><button data-close>Cancel</button></div></div>`;
+if(kind==='family')return `<div class="form"><label>Relationship (e.g. father, wife)</label><input type="text" name="relation">
+<label>HKJC Chinese name</label><input type="text" name="name"><label>HKJC English name (optional, tells apart people with the same Chinese name)</label><input type="text" name="name_en">
+<label class="chk"><input type="checkbox" name="scan" checked> Search HKJC for their horses now (finds go to To review)</label>
+<div class="row" style="margin-top:10px"><button class="p" data-go="add_family">Add</button><button data-close>Cancel</button></div></div>`;
+if(kind==='edit')return `<div class="form"><label>Name (what you call them)</label><input type="text" name="name_en" value="${esc(f.name_en)}">
+<label>HKJC Chinese name</label><input type="text" name="name_zh" value="${esc(f.name_zh)}"><label>HKJC English name</label><input type="text" name="hkjc_en" value="${esc(f.hkjc_en)}">
+<label>Notes</label><textarea name="notes" rows="2">${esc(f.notes)}</textarea>
+<div class="row" style="margin-top:10px"><button class="p" data-go="edit_friend">Save</button><button data-close>Cancel</button></div>
+${f.entities.filter(e=>e.kind!=='personal').length?`<label>Watched names</label><table>${f.entities.filter(e=>e.kind!=='personal').map(e=>`<tr><td>${esc(e.name)}</td><td>${e.kind==='family'?
+`<input type="text" data-rel="${e.id}" value="${esc(e.relation)}" placeholder="relationship" style="width:110px"> <input type="text" data-en="${e.id}" value="${esc(e.name_en)}" placeholder="HKJC English name" style="width:160px"> <button class="s" data-famsave="${e.id}">Save</button>`
+:esc(e.kind)+(e.via?' – via '+esc(e.via):'')}</td><td><button class="s d" data-op="delete_entity" data-eid="${e.id}" data-name="${esc(e.name)}">Remove</button></td></tr>`).join('')}</table>`:''}
+<div style="margin-top:14px"><button class="d" data-op="delete_friend" data-fid="${f.id}" data-name="${esc(f.name_en)}">Delete this friend</button></div></div>`;return ''}
+
+function drawFriends(){if(!V)return;const q=$('q').value.trim().toLowerCase();
+const list=V.friends.filter(f=>!q||JSON.stringify(f).toLowerCase().includes(q));
+$('flist').innerHTML=list.map(friendCard).join('')||'<p class="note">No match.</p>'}
+
+function drawReview(){if(!V)return;const g={};V.pending.forEach(x=>(g[x.friend]=g[x.friend]||[]).push(x));
+const sug=x=>`<tr><td>${x.kind==='horse'?`<a href="${esc(x.link||'#')}" target="_blank" rel="noopener">${esc(x.label)}</a>`:'<span class="tag">syndicate</span> '+esc(x.label)}
+${x.owner?`<div class="note">Owner: ${esc(x.owner)}${x.trainer?' · '+esc(x.trainer):''}</div>`:''}${x.via?`<div class="note">via ${esc(x.via)}</div>`:''}</td>
+<td class="note">${esc(x.source)}${x.detail?' – '+esc(x.detail):''}</td>`;
+$('rlist').innerHTML=(Object.keys(g).length?Object.entries(g).map(([n,xs])=>`<div class="fr"><h2>${esc(n)}</h2><table class="stack"><tbody>${xs.map(x=>sug(x)+
+`<td style="white-space:nowrap"><button class="s p" data-op="review" data-sid="${x.id}" data-what="accept" data-name="${esc(x.label)}">Accept</button> <button class="s d" data-op="review" data-sid="${x.id}" data-what="reject" data-name="${esc(x.label)}">Reject</button></td></tr>`).join('')}</tbody></table></div>`).join('')
+:'<p class="note">Nothing to review.</p>')+
+(V.rejected.length?`<details class="box"><summary><b>Rejected (${V.rejected.length})</b> – these are not suggested again</summary><table class="stack"><tbody>${V.rejected.map(x=>sug(x).replace('<tr>',`<tr><td>${esc(x.friend)}</td>`)+
+`<td><button class="s" data-op="review" data-sid="${x.id}" data-what="undo" data-name="${esc(x.label)}">Undo</button></td></tr>`).join('')}</tbody></table></details>`:'')}
+
+function drawMsgs(m){$('msgs').innerHTML=(m||[]).slice(0,40).map(x=>`<div class="msg ${x.ok?'':'bad'}"><em>${esc(fmt(x.at))}</em>${esc(x.text)}</div>`).join('')||'<p class="note">None yet.</p>'}
+
+function drawQueue(){const el=$('queue');if(!Q.length){el.classList.add('hide');return}
+el.classList.remove('hide');el.innerHTML=`<div class="queue"><b>Waiting for GitHub to apply ${Q.length} change${Q.length>1?'s':''}</b> (usually 1–2 minutes; the page refreshes by itself)<ul>${Q.map(x=>`<li>${esc(x.label)}</li>`).join('')}</ul></div>`}
+
+/* ---------- loading ---------- */
+async function load(){try{V=JSON.parse(await raw('data/view.json'));$('keyst').textContent='Connected';
+let m=[];try{m=JSON.parse(await raw('data/messages.json'))}catch(e){}
+const done=new Map(m.filter(x=>x.id).map(x=>[x.id,x]));const fin=Q.filter(x=>done.has(x.id));
+if(fin.length){Q=Q.filter(x=>!done.has(x.id));saveQ();const bad=fin.map(x=>done.get(x.id)).filter(x=>!x.ok);
+flash(bad.length?bad.map(x=>x.text).join(' '):fin.map(x=>done.get(x.id).text).join(' '),!bad.length)}
+header();drawFriends();drawReview();drawMsgs(m);drawQueue();if(Q.length)startPoll()}
+catch(e){$('sub').textContent='Could not load: '+e.message;if(/access key|not found/.test(e.message))askKey()}}
+function flash(t,ok){const p=document.createElement('p');p.className='status '+(ok?'ok':'err');p.textContent=t;const b=$('v'+view);b.prepend(p);setTimeout(()=>p.remove(),12000)}
+function startPoll(){if(poll)return;poll=setInterval(async()=>{if(!Q.length&&!running){clearInterval(poll);poll=null;return}await load();if(view==='run')loadRuns()},20000)}
+
+/* ---------- changes: saved as small files in inbox/, then GitHub applies them ---------- */
+let running=false;
+async function send(op,args,label){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const name=new Date().toISOString().replace(/[-:.]/g,'').slice(0,15)+'-'+id+'.json';
+await gh(`/contents/inbox/${name}`,{method:'PUT',body:JSON.stringify({message:'Change from page: '+op,content:b64e(JSON.stringify({id,op,args},null,1)),branch:'main'})});
+Q.push({id,label});saveQ();drawQueue();await dispatch('apply');startPoll()}
+async function dispatch(task){await gh(`/actions/workflows/${WF}/dispatches`,{method:'POST',body:JSON.stringify({ref:'main',inputs:{task}})})}
+
+document.body.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const card=b.closest('.fr'),fid=card&&+card.dataset.fid,f=V&&V.friends.find(x=>x.id===fid);
+try{
+if(b.dataset.form){open[fid]=open[fid]===b.dataset.form?null:b.dataset.form;drawFriends();const i=document.querySelector(`.fr[data-fid="${fid}"] .form input`);if(i)i.focus();return}
+if(b.hasAttribute('data-close')){open[fid]=null;drawFriends();return}
+if(b.dataset.go){const fm=b.closest('.form'),v=n=>{const e=fm.querySelector(`[name=${n}]`);return e?(e.type==='checkbox'?e.checked:e.value.trim()):''};
+const op=b.dataset.go;let args={fid},label='';
+if(op==='add_horse'){if(!v('q'))return;args.q=v('q');label=`Add horse ${args.q} to ${f.name_en}`}
+if(op==='add_syndicate'){if(!v('name'))return;Object.assign(args,{name:v('name'),via:v('via'),scan:v('scan')});label=`Add syndicate ${args.name} to ${f.name_en}`}
+if(op==='add_family'){if(!v('name')&&!v('name_en'))return;Object.assign(args,{name:v('name'),name_en:v('name_en'),relation:v('relation'),scan:v('scan')});label=`Add family member ${args.name||args.name_en} to ${f.name_en}`}
+if(op==='edit_friend'){if(!v('name_en'))return;Object.assign(args,{name_en:v('name_en'),name_zh:v('name_zh'),hkjc_en:v('hkjc_en'),notes:v('notes')});label=`Save ${args.name_en}`}
+b.disabled=true;await send(op,args,label);open[fid]=null;drawFriends();return}
+if(b.dataset.famsave){const e=b.dataset.famsave;b.disabled=true;await send('edit_family',{eid:+e,relation:document.querySelector(`[data-rel="${e}"]`).value.trim(),name_en:document.querySelector(`[data-en="${e}"]`).value.trim()},'Save family member');return}
+if(b.dataset.op){const op=b.dataset.op,n=b.dataset.name;
+if(op==='delete_friend'&&!confirm(`Delete ${n} and all their links?`))return;
+if(op==='unlink'&&!confirm(`Remove ${n}? It will not be suggested again.`))return;
+if(op==='delete_entity'&&!confirm(`Stop watching ${n}?`))return;
+const args=op==='unlink'?{fid:+b.dataset.fid,hid:b.dataset.hid}:op==='delete_friend'?{fid:+b.dataset.fid}:op==='delete_entity'?{eid:+b.dataset.eid}:{sid:+b.dataset.sid,what:b.dataset.what};
+const lab={unlink:'Remove '+n,delete_friend:'Delete '+n,delete_entity:'Stop watching '+n,review:(b.dataset.what==='accept'?'Accept ':b.dataset.what==='reject'?'Reject ':'Undo ')+n}[op];
+b.disabled=true;await send(op,args,lab);const tr=b.closest('tr');if(tr)tr.style.opacity=.4;return}
+if(b.dataset.task){const t=b.dataset.task;if(['racecheck','results','testemail'].includes(t)&&!confirm(b.textContent+'?'))return;
+b.disabled=true;await dispatch(t);running=true;$('runmsg').className='status ok';$('runmsg').textContent=`Started: ${b.textContent}. Results appear under Messages when it finishes.`;setTimeout(()=>{b.disabled=false;loadRuns()},4000);startPoll();return}
+}catch(e){b.disabled=false;flash('Not saved: '+e.message,false)}});
+
+$('q').oninput=drawFriends;
+$('addfriend').onclick=()=>{$('newfriend').innerHTML=$('newfriend').innerHTML?'':`<div class="form"><label>Name (what you call them, e.g. Andrew Chan)</label><input type="text" id="nf1">
+<label>HKJC Chinese name (as registered)</label><input type="text" id="nf2"><label>HKJC English name (as registered)</label><input type="text" id="nf3">
+<p class="note">Fill in either HKJC name or both. With both, finds must match the English name too.</p><label>Notes</label><textarea id="nf4" rows="2"></textarea>
+<div class="row" style="margin-top:10px"><button class="p" id="nfgo">Save</button></div></div>`;
+const g=$('nfgo');if(g)g.onclick=async()=>{const n=$('nf1').value.trim();if(!n)return;g.disabled=true;
+try{await send('add_friend',{name_en:n,name_zh:$('nf2').value.trim(),hkjc_en:$('nf3').value.trim(),notes:$('nf4').value.trim()},'Add friend '+n);$('newfriend').innerHTML=''}catch(e){g.disabled=false;flash('Not saved: '+e.message,false)}}};
+async function download(path,name){try{const b=await raw(path,'blob');const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}catch(e){flash('Could not download: '+e.message,false)}}
+$('xlsx').onclick=()=>download('data/export.xlsx',`Friends horses ${new Date().toISOString().slice(0,10)}.xlsx`);
+async function openHtml(p){const w=window.open('','_blank');try{const t=await raw(p);w.document.open();w.document.write(t);w.document.close()}catch(e){w.close();flash('No preview yet: run the preview first.',false)}}
+$('pv1').onclick=()=>openHtml('data/preview.html');$('pv2').onclick=()=>openHtml('data/results_preview.html');
+
+const TASK={apply:'Apply changes',daily:'Scheduled check',racecheck:'Race card check',preview:'Race preview',results:'Results check',resultspreview:'Results preview',ownerscan:'Owner search',syndicates:'Syndicate list',testemail:'Test email'};
+async function loadRuns(){try{const r=await gh(`/actions/workflows/${WF}/runs?per_page=10`);running=r.workflow_runs.some(x=>x.status!=='completed');
+$('runs').innerHTML=`<table><tbody>${r.workflow_runs.map(x=>`<tr><td>${esc(new Date(x.created_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</td>
+<td>${esc(x.event==='schedule'?'Scheduled check':(x.display_title||'').replace(/^Horse Tracker$/,'Run'))}</td><td>${x.status==='completed'?(x.conclusion==='success'?'<span class="tag">done</span>':'<span class="tag w">'+esc(x.conclusion)+'</span>'):'<span class="tag f">'+esc(x.status.replace('_',' '))+'</span>'}</td>
+<td><a href="${esc(x.html_url)}" target="_blank" rel="noopener">details</a></td></tr>`).join('')}</tbody></table>`}catch(e){$('runs').textContent=e.message}}
+
+/* ---------- access key ---------- */
+function askKey(){$('vkey').classList.remove('hide');['friends','review','run'].forEach(x=>$('v'+x).classList.add('hide'));$('keyst').textContent='Not connected'}
+$('toksave').onclick=async()=>{const t=$('tok').value.trim();if(!t)return;ls.set(TK,t);$('tokmsg').textContent='Checking…';
+try{await gh('');$('vkey').classList.add('hide');$('tok').value='';show(view);load()}catch(e){ls.del(TK);$('tokmsg').className='status err';$('tokmsg').textContent=e.message}};
+$('forget').onclick=()=>{if(!confirm('Remove the access key from this browser?'))return;ls.del(TK);askKey()};
+if(tok()){show('friends');load()}else askKey();
+</script>
+</body></html>
