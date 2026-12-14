@@ -15,7 +15,7 @@ h1,h2,h3{margin:0}
 .top p{margin:4px 0 0;color:#cfe3dc}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-top:16px;border-top:1px solid #2f7b5c}
 .figs div{padding:10px 14px 14px 0}.figs b{display:block;font:700 clamp(22px,3vw,30px)/1.1 system-ui,sans-serif}.figs span{color:#cfe3dc;font-size:13px}
-.figs .x b{color:#ffd27a}
+.figs .x b{color:#ffd27a}.figs a.lk{color:#fff;text-decoration:underline;text-decoration-color:#9fd3bd;text-underline-offset:3px}.figs a.lk:hover{color:#ffd27a}
 .band{padding:20px max(4vw,16px) 60px;max-width:1100px}
 .box{border:1px solid var(--rule);border-radius:10px;padding:14px;margin-bottom:14px}
 .box h3{font-size:16px;margin-bottom:6px}
@@ -112,7 +112,8 @@ document.querySelectorAll('.nav a').forEach(a=>a.onclick=()=>show(a.dataset.v));
 function header(){if(!V)return;const act=new Set(V.friends.flatMap(f=>f.horses.filter(h=>h.status==='現役').map(h=>h.horse_id))).size;
 $('sub').textContent=`Friends' horses at the HKJC. Data updated ${fmt(V.updated)}.`;
 $('figs').innerHTML=`<div><b>${V.friends.length}</b><span>friends</span></div><div><b>${act}</b><span>active horses</span></div>
-<div class="${V.pending.length?'x':''}"><b>${V.pending.length}</b><span>to review</span></div><div><b style="font-size:18px">${esc(fmt(V.last_check))}</b><span>last race-card check</span></div>`;
+<div class="${V.pending.length?'x':''}"><b>${V.pending.length}</b><span>to review</span></div><div><b style="font-size:18px">${esc(fmt(V.last_check))}</b><span>last race-card check</span></div>
+${V.syndicate_list?`<div><b style="font-size:18px"><a class="lk" href="${esc(V.syndicate_list.url)}" target="_blank" rel="noopener">${V.syndicate_list.as_at?esc(fmt(V.syndicate_list.as_at)):'Open list'}</a></b><span>HKJC syndicate members list as at (PDF)</span></div>`:''}`;
 document.querySelector('[data-v=review]').textContent=`To review${V.pending.length?' ('+V.pending.length+')':''}`}
 
 function horseRows(f){if(!f.horses.length)return '<p class="note">No horse linked yet.</p>';
